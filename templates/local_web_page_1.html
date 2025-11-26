@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>美团商场开卡数预测工具</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .tab-content { margin-top: 20px; padding: 20px; border: 1px solid #eee; border-top: none; border-radius: 0 0 8px 8px; }
+        .form-group { margin-bottom: 15px; }
+        .result-card { margin-top: 20px; padding: 15px; border-radius: 8px; }
+        .batch-upload { margin-bottom: 20px; }
+    </style>
+</head>
+<body class="container mt-5">
+    <h2 class="text-center mb-4">美团商场开卡数预测工具</h2>
+
+    <!-- 选项卡：单条预测/批量预测 -->
+    <ul class="nav nav-tabs" id="predTab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="single-tab" data-bs-toggle="tab" data-bs-target="#single" type="button" role="tab">单条场景预测</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="batch-tab" data-bs-toggle="tab" data-bs-target="#batch" type="button" role="tab">批量表格预测</button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="predTabContent">
+        <!-- 单条预测面板 -->
+        <div class="tab-pane fade show active" id="single" role="tabpanel">
+            <form id="singleForm" class="row g-3">
+                <!-- 基础信息 -->
+                <div class="col-md-4">
+                    <label class="form-label">商场名称 <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="商场" placeholder="如：五角场下沉式广场" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">地区 <span class="text-danger">*</span></label>
+                    <select class="form-select" id="地区" required>
+                        <option value="东部">东部（沪/苏/浙/鲁）</option>
+                        <option value="南部">南部（粤/闽/琼）</option>
+                        <option value="西部">西部（滇）</option>
+                        <option value="北部">北部（辽/晋/蒙）</option>
+                        <option value="中部">中部（鄂/湘/豫/皖/赣）</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">星期（周四至周日）<span class="text-danger">*</span></label>
+                    <select class="form-select" id="星期" required>
+                        <option value="四">周四</option>
+                        <option value="五">周五</option>
+                        <option value="六">周六</option>
+                        <option value="日">周日</option>
+                    </select>
+                </div>
+
+                <!-- 系数与客流 -->
+                <div class="col-md-3">
+                    <label class="form-label">人群权重 <span class="text-danger">*</span></label>
+                    <input type="number" step="0.1" class="form-control" id="人群权重" placeholder="如：6（参考原数据）" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">商圈等级 <span class="text-danger">*</span></label>
+                    <select class="form-select" id="商圈等级" required>
+                        <option value="S">S级（交通+网红+商圈）</option>
+                        <option value="A">A级（交通+商圈）</option>
+                        <option value="B">B级（网红+商圈）</option>
+                        <option value="C">C级（单一属性）</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">时间类型 <span class="text-danger">*</span></label>
+                    <select class="form-select" id="时间类型" required>
+                        <option value="双休假日">双休假日（系数1.1）</option>
+                        <option value="特色双休">特色双休（系数1.2）</option>
+                        <option value="法定节假日">法定节假日（系数1.5）</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">天气 <span class="text-danger">*</span></label>
+                    <select class="form-select" id="天气" required>
+                        <option value="正常">正常（系数0）</option>
+                        <option value="小雨">小雨（系数-0.1）</option>
+                        <option value="中雨">中雨（系数-0.2）</option>
+                        <option value="大雨">大雨（系数-0.5）</option>
+                        <option value="高温">高温（系数-0.5）</option>
+                    </select>
+                </div>
+
+                <!-- 其他 -->
+                <div class="col-md-6">
+                    <label class="form-label">客流量（人次）<span class="text-danger">*</span></label>
+                    <input type="number" class="form-control" id="客流量" placeholder="如：80000（参考原数据）" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">月份 <span class="text-danger">*</span></label>
+                    <input type="number" min="1" max="12" class="form-control" id="月份" placeholder="如：8（旺季6-8月）" required>
+                </div>
+
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">提交预测</button>
+                </div>
+            </form>
+
+            <!-- 预测结果展示 -->
+            <div id="singleResult" class="result-card d-none bg-light">
+                <h5 class="text-center mb-3">预测结果</h5>
+                <div class="row mb-2">
+                    <div class="col-12 text-center"><strong id="inputInfo"></strong></div>
+                </div>
+                <div class="row text-center">
+                    <div class="col-md-4">
+                        <div class="card bg-success bg-opacity-10">
+                            <div class="card-body">
+                                <h6 class="card-title">随机森林预测</h6>
+                                <p class="card-text display-6" id="rfPred"></p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-danger bg-opacity-10">
+                            <div class="card-body">
+                                <h6 class="card-title">XGBoost预测（推荐）</h6>
+                                <p class="card-text display-6" id="xgbPred"></p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-warning bg-opacity-10">
+                            <div class="card-body">
+                                <h6 class="card-title">集成模型预测</h6>
+                                <p class="card-text display-6" id="ensemblePred"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="row mt-3 text-center">
+                    <div class="col-12">
+                        <p class="text-muted">误差率参考：<span id="errorRate"></span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 批量预测面板 -->
+        <div class="tab-pane fade" id="batch" role="tabpanel">
+            <div class="batch-upload">
+                <h5>批量预测说明</h5>
+                <p class="text-muted">1. 上传Excel文件需包含Sheet1，列名需与“美团数据(完整).xlsx”一致（必须包含：商场、地区、星期、人群权重、商圈系数、时间系数、天气、客流量、月份）；</p>
+                <p class="text-muted">2. 预测结果将按原表格顺序输出，包含“商场名称+三种模型预测值”；</p>
+                <p class="text-muted">3. 支持最大数据量：1000条（本地运行限制）。</p>
+            </div>
+
+            <form id="batchForm" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label for="batchFile" class="form-label">选择Excel文件 <span class="text-danger">*</span></label>
+                    <input class="form-control" type="file" id="batchFile" name="file" accept=".xlsx,.xls" required>
+                </div>
+                <button type="submit" class="btn btn-primary">开始批量预测</button>
+            </form>
+
+            <!-- 批量结果提示 -->
+            <div id="batchResult" class="mt-3 d-none">
+                <div class="alert alert-success" role="alert">
+                    批量预测完成！<a id="downloadLink" href="#" class="alert-link">点击下载结果文件</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 单条预测逻辑
+        document.getElementById('singleForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const formData = {
+                商场: document.getElementById('商场').value,
+                地区: document.getElementById('地区').value,
+                星期: document.getElementById('星期').value,
+                人群权重: document.getElementById('人群权重').value,
+                商圈等级: document.getElementById('商圈等级').value,
+                时间类型: document.getElementById('时间类型').value,
+                天气: document.getElementById('天气').value,
+                客流量: document.getElementById('客流量').value,
+                月份: document.getElementById('月份').value
+            };
+
+            // 显示加载状态
+            document.getElementById('singleResult').classList.add('d-none');
+            alert('正在预测，请稍候...');
+
+            try {
+                const response = await fetch('/predict_single', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formData)
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    // 填充结果
+                    document.getElementById('inputInfo').textContent = data.input_info;
+                    document.getElementById('rfPred').textContent = data.predictions["随机森林"] + " 张";
+                    document.getElementById('xgbPred').textContent = data.predictions["XGBoost"] + " 张";
+                    document.getElementById('ensemblePred').textContent = data.predictions["集成模型"] + " 张";
+                    document.getElementById('errorRate').textContent = data.error_rate_reference;
+                    // 显示结果
+                    document.getElementById('singleResult').classList.remove('d-none');
+                } else {
+                    alert('预测失败：' + data.msg);
+                }
+            } catch (err) {
+                alert('网络错误：请检查Flask服务是否启动');
+            }
+        });
+
+        // 批量预测逻辑
+        document.getElementById('batchForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const formData = new FormData();
+            const file = document.getElementById('batchFile').files[0];
+            formData.append('file', file);
+
+            // 显示加载状态
+            document.getElementById('batchResult').classList.add('d-none');
+            alert('正在批量预测，大文件可能需要1-2分钟...');
+
+            try {
+                const response = await fetch('/predict_batch', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    // 处理文件下载
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = '美团商场开卡数批量预测结果.xlsx';
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+
+                    // 显示结果提示
+                    document.getElementById('batchResult').classList.remove('d-none');
+                } else {
+                    const data = await response.json();
+                    alert('批量预测失败：' + data.msg);
+                }
+            } catch (err) {
+                alert('网络错误：请检查Flask服务是否启动');
+            }
+        });
+    </script>
+</body>
+</html>
